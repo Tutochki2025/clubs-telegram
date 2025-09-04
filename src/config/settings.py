@@ -10,7 +10,6 @@ RES_DIRECTORY = os.path.join(os.getcwd(), "..", "resources")
 DEVELOPMENT_MODE = os.getenv("ENVIRON") == "DEV"
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
-
 # OPENAI_TOKEN = os.getenv("OPENAI_TOKEN")
 # BASE_URL = os.getenv("BASE_URL")
 

@@ -18,3 +18,7 @@ def get_admins_col():
 
 def get_requests_col():
   return get_db()["requests"]
+
+
+def get_tokens_col():
+  return get_db()["tokens"]

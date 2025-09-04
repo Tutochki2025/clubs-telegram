@@ -6,7 +6,6 @@ from telegram.ext import ContextTypes
 from config.clubs import clubs
 from config.strings import messages
 
-
 START_KEYBOARD_CLUB = "club@sk"
 START_KEYBOARD_EVENTS = "events@sk"
 START_KEYBOARD_EXISTING="existing@sk"
@@ -28,7 +27,7 @@ def start_keyboard(ctx: ContextTypes.DEFAULT_TYPE):
     [InlineKeyboardButton(messages["events"], callback_data=START_KEYBOARD_EVENTS)]
   ]
 
-  target_clubs = ctx.user_data["latest_clubs"]
+  target_clubs = ctx.user_data.get("latest_clubs", None)
   if target_clubs:
     btns.append([InlineKeyboardButton(messages["view-existing"], callback_data=START_KEYBOARD_EXISTING)])
 
@@ -85,4 +84,16 @@ def yes_no_claim_keyboard(club_key):
   return InlineKeyboardMarkup([
     [InlineKeyboardButton(messages["yes"], callback_data=f"{CLAIM_CONFIRM} {club_key}")],
     [InlineKeyboardButton(messages["no"], callback_data=f"{RETURN_TO_CLUB} {club_key}")]
+  ])
+
+
+def request_syntax_keyboard(user_url: str, user_id: int, user_name: str, club_key: str):
+  # late import
+  from utils.request_handler import ACCEPT_REQUEST, DECLINE_REQUEST
+  return InlineKeyboardMarkup([
+    [InlineKeyboardButton(messages["claim-contact"], url=user_url)],
+    [
+      InlineKeyboardButton(messages["accept-request"], callback_data=f"{ACCEPT_REQUEST} {user_id} {user_name} {club_key}"),
+      InlineKeyboardButton(messages["decline-request"], callback_data=f"{DECLINE_REQUEST} {user_id} {user_name} {club_key}")
+    ]
   ])
