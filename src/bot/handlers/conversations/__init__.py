@@ -1,0 +1,1 @@
+from .club_inf import *
