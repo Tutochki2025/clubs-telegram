@@ -15,27 +15,44 @@ class Club:
   description: str
   link: str
   owner: int | None
+  monitored_by: set[int]
 
 
   async def update_owner(self, user_id: int):
     self.owner = user_id
-    await get_clubs_col().update_one({ "key": self.key }, { "$set": { "owner": user_id } } )
+    await get_clubs_col().update_one({ "key": self.key }, { "$set": { "owner": user_id } })
 
   async def change_name(self, name: str):
     self.name = name
-    await get_clubs_col().update_one({ "key": self.key }, { "$set": { "name": name }})
+    await get_clubs_col().update_one({ "key": self.key }, { "$set": { "name": name } })
 
   async def change_leader(self, leader: str):
     self.leader = leader
-    await get_clubs_col().update_one({"key": self.key}, {"$set": {"leader": leader}})
+    await get_clubs_col().update_one({ "key": self.key }, { "$set": { "leader": leader } })
 
   async def change_description(self, description: str):
     self.description = description
-    await get_clubs_col().update_one({"key": self.key}, {"$set": {"description": description}})
+    await get_clubs_col().update_one({ "key": self.key }, { "$set": { "description": description } })
 
   async def change_link(self, link: str):
     self.link = link
-    await get_clubs_col().update_one({"key": self.key}, {"$set": {"link": link}})
+    await get_clubs_col().update_one({ "key": self.key }, { "$set": { "link": link } })
+
+  async def start_monitoring(self, user_id: int):
+    if user_id in self.monitored_by:
+      return False
+
+    self.monitored_by.add(user_id)
+    await get_clubs_col().update_one({ "key": self.key }, { "$addToSet": { "monitored_by": user_id } })
+    return True
+
+  async def stop_monitoring(self, user_id: int):
+    if user_id not in self.monitored_by:
+      return False
+
+    self.monitored_by.remove(user_id)
+    await get_clubs_col().update_one({ "key": self.key }, { "$pull": { "monitored_by": user_id } })
+    return True
 
 
 clubs = {}
@@ -54,6 +71,7 @@ async def init_clubs():
       description=obj["description"],
       link=obj["link"],
       owner=owner,
+      monitored_by=set(obj.get("monitored_by", []))
     )
 
     clubs[key] = club

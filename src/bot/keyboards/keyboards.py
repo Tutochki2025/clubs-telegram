@@ -59,7 +59,7 @@ def clubs_keyboard(clubs_keys, page: int = 0):
   return InlineKeyboardMarkup(keyboard)
 
 
-def back_to_clubs_or_claim(club_key: str, ctx: ContextTypes.DEFAULT_TYPE):
+def back_to_clubs_or_claim(club_key: str | None, user_id: int):
   btns = [InlineKeyboardButton(messages["back-clubs"], callback_data=BACK_TO_CLUBS)]
   club = None if club_key not in clubs else clubs[club_key]
 
@@ -69,7 +69,7 @@ def back_to_clubs_or_claim(club_key: str, ctx: ContextTypes.DEFAULT_TYPE):
   markup = [btns]
 
   if club:
-    if club_key in ctx.user_data.get("monitoring", []):
+    if user_id not in club.monitored_by:
       markup.append([InlineKeyboardButton(messages["monitor"], callback_data=f"{MONITOR} {club_key}")])
     else:
       markup.append([InlineKeyboardButton(messages["stop-monitoring"], callback_data=f"{STOP_MONITORING} {club_key}")])
@@ -77,7 +77,7 @@ def back_to_clubs_or_claim(club_key: str, ctx: ContextTypes.DEFAULT_TYPE):
   return InlineKeyboardMarkup(markup)
 
 
-def back_to_menu():
+def back_to_menu_keyboard():
   return InlineKeyboardMarkup([[InlineKeyboardButton(messages["back-menu"], callback_data=BACK_TO_MENU)]])
 
 

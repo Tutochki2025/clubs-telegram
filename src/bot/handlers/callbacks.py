@@ -6,8 +6,8 @@ from bot.keyboards import START_KEYBOARD_CLUB, BACK_TO_CLUBS, start_keyboard, \
   CLUB_PAGE, CLUB_INFO, CLAIM_CLUB, CLAIM_CONFIRM, RETURN_TO_CLUB, START_KEYBOARD_MODERATE, select_club_keyboard, \
   MODERATE_CLUB, moderate_club_keyboard, VIEW_EVENTS, CHANGE_INFORMATION, BACK_TO_MODERATE, events_keyboard, \
   LIST_EVENTS, delete_event_keyboard, DELETE_EVENT, CONFIRM_DELETE_EVENT, BACK_TO_EVENT, \
-  delete_event_confirmation_keyboard, ADD_EVENT, MONITOR, STOP_MONITORING, change_keyboard, CHANGE_CLUB_NAME, \
-  CHANGE_CLUB, CHANGE_CLUB_LEADER, CHANGE_CLUB_DESCRIPTION, callback_constants
+  delete_event_confirmation_keyboard, ADD_EVENT, MONITOR, STOP_MONITORING, change_keyboard, CHANGE_CLUB, \
+  callback_constants, back_to_menu_keyboard
 from config.clubs import clubs
 from services.database import get_requests_col
 from utils import request_handler
@@ -29,7 +29,7 @@ async def callback_handler(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await update.effective_message.reply_text(messages["speak"])
     return WAITING_FOR_USER_INPUT_CLUBS
 
-  elif data.startswith(START_KEYBOARD_EVENTS): await _handle_view_monitored_events(query, ctx)
+  elif data.startswith(START_KEYBOARD_EVENTS): await _handle_view_monitored_events(query, update)
   elif data.startswith(START_KEYBOARD_EXISTING): await _handle_start_keyboard(query, ctx)
   elif data.startswith(START_KEYBOARD_MODERATE): await _handle_moderate_clubs(query)
 
@@ -46,14 +46,14 @@ async def callback_handler(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
   elif data.startswith(ACCEPT_REQUEST): await _handle_accept_request(query, ctx)
   elif data.startswith(DECLINE_REQUEST): await _handle_decline_request(query, ctx)
 
-  elif data.startswith(MONITOR): await _handle_monitor(query, ctx)
-  elif data.startswith(STOP_MONITORING): await _handle_stop_monitoring(query, ctx)
+  elif data.startswith(MONITOR): await _handle_monitor(query)
+  elif data.startswith(STOP_MONITORING): await _handle_stop_monitoring(query)
 
   elif data.startswith(MODERATE_CLUB): await _handle_moderate(query)
 
   elif data.startswith(VIEW_EVENTS): await _handle_events(query)
   elif data.startswith(CHANGE_INFORMATION): await _handle_change_info(query)
-  elif data.startswith(BACK_TO_MODERATE): await _handle_moderate(query)
+  elif data.startswith(BACK_TO_MODERATE): await _handle_moderate_clubs(query)
 
   elif data.startswith(CHANGE_CLUB):
     target, club_key = query.data.split(" ")
@@ -82,6 +82,26 @@ async def callback_handler(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     return WAITING_FOR_USER_INPUT_EVENTS
 
   return ConversationHandler.END
+
+
+async def _handle_view_monitored_events(query: CallbackQuery, update: Update):
+  monitoring = [key for key, club in clubs.items() if query.from_user.id in club.monitored_by]
+  if not monitoring:
+    await query.edit_message_text(
+      messages["not-monitoring-anything"],
+      reply_markup=back_to_menu_keyboard()
+    )
+    raise ApplicationHandlerStop
+
+  target_events = [event for club_key in monitoring for event in events.find_events(club_key)]
+  for event in target_events:
+    await update.effective_message.reply_text(
+      messages["list-events-syntax"].format(
+        date=format_unix_timestamp(event.date),
+        name=event.name,
+        description=event.description
+      )
+    )
 
 
 async def _handle_start_keyboard(query: CallbackQuery, ctx: ContextTypes.DEFAULT_TYPE):
@@ -117,7 +137,7 @@ async def _handle_club_info(query: CallbackQuery):
       description=club.description,
       link=club.link
     ),
-    reply_markup=back_to_clubs_or_claim(club_key)
+    reply_markup=back_to_clubs_or_claim(club_key, query.from_user.id)
   )
 
 
@@ -137,7 +157,7 @@ async def _handle_claim(query: CallbackQuery):
   if existing is not None:
     await query.edit_message_text(
       messages["claim-already-declined" if existing.get("declined", False) else "has-claim"],
-      reply_markup=back_to_clubs_or_claim(None)
+      reply_markup=back_to_clubs_or_claim(None, user.id)
     )
     raise ApplicationHandlerStop
 
@@ -161,7 +181,7 @@ async def _handle_claim_confirm(query: CallbackQuery, ctx: ContextTypes.DEFAULT_
 
   await query.edit_message_text(
     messages["requested-claim"].format(club=club.name),
-    reply_markup=back_to_clubs_or_claim(None)
+    reply_markup=back_to_clubs_or_claim(None, user.id)
   )
 
 
@@ -208,6 +228,26 @@ async def _handle_decline_request(query: CallbackQuery, ctx: ContextTypes.DEFAUL
   await get_requests_col().update_one({ "user.id": user_id }, { "$set": { "declined": True } })
 
 
+async def _handle_monitor(query: CallbackQuery):
+  club_key = query.data.split(" ")[1]
+  club = clubs[club_key]
+
+  await query.edit_message_text(
+    (messages["started-monitoring"].format(club=club.name) if await club.start_monitoring(query.from_user.id)
+     else messages["already-monitoring"]),
+    reply_markup=back_to_clubs_or_claim(club_key, query.from_user.id))
+
+
+async def _handle_stop_monitoring(query: CallbackQuery):
+  club_key = query.data.split(" ")[1]
+  club = clubs[club_key]
+
+  await query.edit_message_text(
+    (messages["stopped-monitoring"].format(club=club.name) if await club.stop_monitoring(query.from_user.id)
+     else messages["not-monitoring"]),
+    reply_markup=back_to_clubs_or_claim(club_key, query.from_user.id))
+
+
 async def _handle_moderate_clubs(query: CallbackQuery):
   target_clubs = [club for _, club in clubs.items() if club.owner == query.from_user.id]
   if not target_clubs:
@@ -252,7 +292,10 @@ async def _handle_view_events(query: CallbackQuery, update: Update):
 
   target_events = events.find_events(club_key)
   if not target_events:
-    await query.edit_message_text(messages["no-events"])
+    await query.edit_message_text(
+      messages["no-events"],
+      reply_markup=moderate_club_keyboard(club_key)
+    )
     raise ApplicationHandlerStop
 
   await query.edit_message_text(messages["list-events-header"])
@@ -271,7 +314,7 @@ async def _handle_view_events(query: CallbackQuery, update: Update):
 
 
 async def _handle_delete_event(query: CallbackQuery):
-  event_id = int(query.data.split(" ")[1])
+  event_id = query.data.split(" ")[1]
 
   await query.edit_message_text(
     messages["are-you-sure-delete-event"],
@@ -280,7 +323,7 @@ async def _handle_delete_event(query: CallbackQuery):
 
 
 async def _handle_confirm_delete_event(query: CallbackQuery):
-  event_id = int(query.data.split(" ")[1])
+  event_id = query.data.split(" ")[1]
 
   if not await events.remove_event(event_id):
     await query.edit_message_text(messages["no-such-event"])

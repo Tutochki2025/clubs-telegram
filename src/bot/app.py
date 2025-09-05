@@ -9,6 +9,7 @@ from config import settings
 from config.clubs import init_clubs
 from services.events import init_events
 from services.tokens import init_tokens
+from utils.notifier import event_notifier
 
 
 def run_bot():
@@ -54,5 +55,8 @@ def run_bot():
     fallbacks=[],
     states=callbacks.states,
   ))
+
+  job_queue = app.job_queue
+  job_queue.run_repeating(event_notifier, interval=30, first=0)
 
   app.run_polling()

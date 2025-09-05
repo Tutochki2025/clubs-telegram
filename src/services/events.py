@@ -47,7 +47,7 @@ async def add_event(date: int, name: str, description: str, club_key: str):
   return True
 
 
-async def remove_event(event_id: int):
+async def remove_event(event_id: str):
   if event_id not in events:
     return False
 
