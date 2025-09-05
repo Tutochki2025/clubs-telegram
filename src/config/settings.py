@@ -2,8 +2,8 @@ import os
 
 
 # Constants
-LOG_DIRECTORY = os.path.join(os.getcwd(), "..", "logs")
-RES_DIRECTORY = os.path.join(os.getcwd(), "..", "resources")
+LOG_DIRECTORY = os.path.join(os.getcwd(), "logs")
+RES_DIRECTORY = os.path.join(os.getcwd(), "resources")
 
 
 # Environmental variables
