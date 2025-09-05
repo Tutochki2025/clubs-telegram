@@ -19,7 +19,6 @@ def token_exists(token: str) -> bool:
 async def add_token(token: str) -> bool:
   hashed_token = hasher.hash(token)
   if any(hasher.verify(it, token) for it in tokens):
-    print("Matched at least one result")
     return False
 
   tokens.append(hashed_token)

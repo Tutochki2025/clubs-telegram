@@ -13,7 +13,7 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
   # await ctx.bot.send_chat_action(update.effective_chat.id, ChatAction.TYPING)
   await update.effective_message.reply_text(
     messages["intro"],
-    reply_markup=start_keyboard(ctx)
+    reply_markup=start_keyboard(ctx, update.effective_user.id)
   )
 
 
@@ -28,9 +28,7 @@ async def admin_inst(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
   passkey = ctx.args[0]
 
-  print(f"Tokens: {tokens.tokens}")
   for token in tokens.tokens:
-    print(f"Verifying {token} against {passkey}")
     if hasher.verify(token, passkey):
       await update.effective_message.reply_text(messages["now-admin"])
       await get_admins_col().insert_one({ "id": update.effective_user.id })

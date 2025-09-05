@@ -1,38 +1,62 @@
-import os
 from dataclasses import dataclass
 
-import json5
-from config import settings
 from services.database import get_clubs_col
 
-"""
-import numpy as np
+# import numpy as np
 
-from config.ai import AI
-"""
+# from config.ai import AI
 
 
 @dataclass(kw_only=True)
 class Club:
+  key: str
   name: str
   leader: str
   description: str
   link: str
-  is_owned: bool
+  owner: int | None
+
+
+  async def update_owner(self, user_id: int):
+    self.owner = user_id
+    await get_clubs_col().update_one({ "key": self.key }, { "$set": { "owner": user_id } } )
+
+  async def change_name(self, name: str):
+    self.name = name
+    await get_clubs_col().update_one({ "key": self.key }, { "$set": { "name": name }})
+
+  async def change_leader(self, leader: str):
+    self.leader = leader
+    await get_clubs_col().update_one({"key": self.key}, {"$set": {"leader": leader}})
+
+  async def change_description(self, description: str):
+    self.description = description
+    await get_clubs_col().update_one({"key": self.key}, {"$set": {"description": description}})
+
+  async def change_link(self, link: str):
+    self.link = link
+    await get_clubs_col().update_one({"key": self.key}, {"$set": {"link": link}})
 
 
 clubs = {}
 async def init_clubs():
   async for obj in get_clubs_col().find({}):
+    owner = obj["owner"]
+    if owner == 0:
+      owner = None
+
+    key = obj["key"]
+
     club = Club(
+      key=key,
       name=obj["name"],
       leader=obj["leader"],
       description=obj["description"],
       link=obj["link"],
-      is_owned=obj["is_owned"],
+      owner=owner,
     )
 
-    clubs[obj["key"]] = club
+    clubs[key] = club
 
 
 """

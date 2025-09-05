@@ -1,14 +1,14 @@
 from telegram import Update
-from telegram.ext import MessageHandler, filters, ContextTypes, ConversationHandler
+from telegram.ext import ContextTypes, ConversationHandler
 
 from bot.keyboards import clubs_keyboard
 from config.clubs import clubs
 from config.strings import messages
 
-WAITING_FOR_USER_INPUT = 10
+WAITING_FOR_USER_INPUT_CLUBS = 10
 
 
-async def handle_user_input(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+async def handle_user_input_clubs(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
   # msg = update.effective_message.text
   # target_clubs = find_matching(msg)
   target_clubs = [key for key in clubs.keys()]
@@ -22,13 +22,4 @@ async def handle_user_input(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     )
     return ConversationHandler.END
 
-  return WAITING_FOR_USER_INPUT
-
-
-choose_interest_states = {
-  WAITING_FOR_USER_INPUT: [MessageHandler(
-    # filters.TEXT & filters.ChatType.PRIVATE & (~filters.COMMAND),
-    filters.ALL,
-    handle_user_input
-  )]
-}
+  return WAITING_FOR_USER_INPUT_CLUBS

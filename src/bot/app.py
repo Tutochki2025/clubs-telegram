@@ -1,18 +1,23 @@
 import asyncio
-
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ConversationHandler
+import zoneinfo
 
 from mongopersistence import MongoPersistence
+from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ConversationHandler, Defaults
 
 from bot.handlers import commands, callbacks
 from config import settings
 from config.clubs import init_clubs
+from services.events import init_events
 from services.tokens import init_tokens
 
 
 def run_bot():
-  asyncio.get_event_loop().run_until_complete(init_clubs())
-  asyncio.get_event_loop().run_until_complete(init_tokens())
+  async def init():
+    await init_clubs()
+    await init_tokens()
+    await init_events()
+
+  asyncio.get_event_loop().run_until_complete(init())
 
   builder = Application.builder().token(settings.BOT_TOKEN)
 
@@ -27,6 +32,10 @@ def run_bot():
       load_on_flush=False,
     )
   )
+
+  builder.defaults(Defaults(
+    tzinfo=zoneinfo.ZoneInfo("Asia/Yekaterinburg")
+  ))
 
   app = builder.build()
 
@@ -43,7 +52,7 @@ def run_bot():
   app.add_handler(ConversationHandler(
     entry_points=[callback_query_handler],
     fallbacks=[],
-    states=callbacks.choose_interest_states,
+    states=callbacks.states,
   ))
 
   app.run_polling()

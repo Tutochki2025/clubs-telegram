@@ -9,7 +9,7 @@ ACCEPT_REQUEST = "accept-request"
 DECLINE_REQUEST = "decline-request"
 
 
-async def notify_about_claim_request(url: str, user_id: int, user_name: str, club_key, club_name: str, ctx: ContextTypes.DEFAULT_TYPE):
+async def notify_about_claim_request(url: str, user_id: int, user_name: str, club_key: str, club_name: str, ctx: ContextTypes.DEFAULT_TYPE):
   async for admin in get_admins_col().find({}):
     await ctx.bot.send_message(
       chat_id=admin["id"],
@@ -29,5 +29,5 @@ async def save_request(user: User, club_key: str):
   })
 
 
-async def has_request(user: User, club_key: str):
-  return await get_requests_col().find_one({ "user.id": user.id, "club_key": club_key }) is not None
+async def find_request(user: User, club_key: str):
+  return await get_requests_col().find_one({ "user.id": user.id, "club_key": club_key })

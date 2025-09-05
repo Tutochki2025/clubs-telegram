@@ -22,3 +22,7 @@ def get_requests_col():
 
 def get_tokens_col():
   return get_db()["tokens"]
+
+
+def get_events_col():
+  return get_db()["events"]
